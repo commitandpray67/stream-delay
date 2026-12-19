@@ -6,6 +6,8 @@ All notable changes to stream-delay are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-19
+
 ### Added
 
 - A **Twitch server** choice on the Setup tab, from Twitch's own list of
@@ -973,7 +975,8 @@ The first public beta. Everything below is new.
 - One destination at a time; the buffer is kept in memory.
 - Installers are not code-signed yet (SmartScreen and Gatekeeper warnings).
 
-[Unreleased]: https://github.com/commitandpray67/stream-delay/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/commitandpray67/stream-delay/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/commitandpray67/stream-delay/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/commitandpray67/stream-delay/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/commitandpray67/stream-delay/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/commitandpray67/stream-delay/compare/v0.3.1...v0.3.2
