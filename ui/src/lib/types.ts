@@ -162,6 +162,14 @@ export interface PublicConfig extends LimitedConfig {
   restart_required: boolean;
 }
 
+/** One of Twitch's ingest servers, from Twitch's own list. */
+export interface TwitchServer {
+  /** As Twitch names it, for example "Europe: Germany, Frankfurt (5)". */
+  name: string;
+  rtmps: string | null;
+  rtmp: string | null;
+}
+
 export interface ObsStatus {
   reachable: boolean;
   version: string | null;

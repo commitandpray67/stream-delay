@@ -15,6 +15,16 @@ vi.mock("../../lib/api", () => ({
   obsConnect: vi.fn(),
   obsConfigure: vi.fn(),
   obsRestore: vi.fn(),
+  twitchServers: vi.fn(async () => ({
+    servers: [
+      {
+        name: "Europe: Germany, Frankfurt (5)",
+        rtmps: "rtmps://fra05.contribute.live-video.net/app",
+        rtmp: "rtmp://fra05.contribute.live-video.net/app",
+      },
+      { name: "Europe: Sweden, Stockholm (1)", rtmps: null, rtmp: "rtmp://sto01.contribute.live-video.net/app" },
+    ],
+  })),
 }));
 
 const TWITCH = "rtmps://live.twitch.tv:443/app";
@@ -27,6 +37,7 @@ function config(destination: { service: string; url: string; key_mode: string })
     secrets_backend: "the OS keychain",
     services: [
       { id: "twitch", name: "Twitch", url: TWITCH },
+      { id: "twitch-rtmp", name: "Twitch (RTMP, unencrypted)", url: "rtmp://live.twitch.tv/app" },
       { id: "youtube", name: "YouTube", url: "rtmps://a.rtmps.youtube.com:443/live2" },
       { id: "custom", name: "Custom", url: "" },
     ],
@@ -164,5 +175,54 @@ describe("the dock and overlay links", () => {
     expect(text).not.toMatch(/can only change the delay/);
     expect(text).toMatch(/dump/i);
     expect(text).toMatch(/end (the|your) (stream|broadcast)/i);
+  });
+});
+
+describe("the Twitch server", () => {
+  const picker = () => screen.getByLabelText(/Twitch server/) as HTMLSelectElement;
+  const options = () => [...picker().options].map((o) => o.textContent);
+
+  it("is offered only for Twitch, from Twitch's list, and fetched once", async () => {
+    render(SetupTab);
+    expect(screen.queryByLabelText(/Twitch server/)).toBeNull();
+    expect(api.twitchServers).not.toHaveBeenCalled();
+    await fireEvent.change(screen.getByLabelText(/Service/), { target: { value: "twitch" } });
+    await vi.waitFor(() => expect(options()).toContain("Europe: Germany, Frankfurt (5)"));
+    // Over RTMPS: Stockholm has only RTMP here.
+    expect(options()).toEqual(["Automatic (Twitch picks one)", "Europe: Germany, Frankfurt (5)"]);
+    expect(picker().value).toBe("auto");
+    await fireEvent.change(screen.getByLabelText(/Service/), { target: { value: "twitch-rtmp" } });
+    await tick();
+    expect(options()).toEqual([
+      "Automatic (Twitch picks one)",
+      "Europe: Germany, Frankfurt (5)",
+      "Europe: Sweden, Stockholm (1)",
+    ]);
+    expect(api.twitchServers).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets the server URL, and is saved with it", async () => {
+    live.config = config({ service: "twitch", url: "rtmps://live.twitch.tv/app", key_mode: "stored" });
+    render(SetupTab);
+    // The saved address comes back without its port: still Automatic.
+    await vi.waitFor(() => expect(options()).toContain("Europe: Germany, Frankfurt (5)"));
+    expect(picker().value).toBe("auto");
+    await fireEvent.change(picker(), { target: { value: "rtmps://fra05.contribute.live-video.net/app" } });
+    expect(serverUrl().value).toBe("rtmps://fra05.contribute.live-video.net/app");
+    await fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(api.updateConfig).toHaveBeenCalledWith({
+      destination: { service: "twitch", url: "rtmps://fra05.contribute.live-video.net/app", key_mode: "stored" },
+    });
+    await fireEvent.change(picker(), { target: { value: "auto" } });
+    expect(serverUrl().value).toBe(TWITCH);
+  });
+
+  it("shows another address as Other, and says why the list is missing", async () => {
+    vi.mocked(api.twitchServers).mockRejectedValueOnce(new Error("Could not get Twitch's list of servers."));
+    live.config = config({ service: "twitch", url: "rtmps://fra06.contribute.live-video.net/app", key_mode: "stored" });
+    render(SetupTab);
+    await vi.waitFor(() => expect(screen.getByText(/Could not get Twitch's list of servers/)).toBeTruthy());
+    expect(picker().value).toBe("other");
+    expect(options()).toEqual(["Automatic (Twitch picks one)", "Other (the address below)"]);
   });
 });

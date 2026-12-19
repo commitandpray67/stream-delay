@@ -20,7 +20,7 @@ use streamdelay_relay::{Ack, DelayMode, GoLiveWhen, RelayError, RelayState};
 use crate::app::millis;
 use crate::auth::{self, Scope};
 use crate::overlays::{Counts, Page};
-use crate::{AppState, diagnostics, obs_routes, settings, ui};
+use crate::{AppState, diagnostics, obs_routes, settings, twitch, ui};
 
 /// Error body: `{"error": "..."}`.
 #[derive(Debug)]
@@ -78,6 +78,7 @@ pub(crate) fn router(state: AppState) -> Router {
     let admin = settings::routes()
         .merge(diagnostics::routes())
         .merge(obs_routes::routes())
+        .merge(twitch::routes())
         .route("/api/v1/updates/check", post(check_updates))
         .route_layer(middleware::from_fn(|r: Request, n: Next| {
             auth::require(Scope::Admin, r, n)

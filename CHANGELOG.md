@@ -6,6 +6,22 @@ All notable changes to stream-delay are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A **Twitch server** choice on the Setup tab, from Twitch's own list of
+  ingest servers (the one OBS offers), which stream-delay fetches from Twitch
+  when it is first shown. Where Twitch's automatic server can't be reached but
+  another one can, the stream no longer keeps reconnecting. The saved stream
+  key carries over.
+
+### Fixed
+
+- Setting up OBS and moving its Twitch key in sent the stream to Twitch's
+  automatic server even when OBS streamed to a particular one, such as
+  Frankfurt, which may be the only one that works from the streamer's network.
+  stream-delay now streams to the server OBS used.
+- When OBS could not be reached, the Setup tab said so twice.
+
 ## [0.3.4] - 2026-12-17
 
 ### Security

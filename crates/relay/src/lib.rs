@@ -24,6 +24,7 @@ use thiserror::Error;
 use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot, watch};
 
+pub use io::tls_config;
 pub use streamdelay_engine::{
     Ack, Command, DelayMode, DumpOutcome, EngineConfig, EngineError, GoLiveWhen, Phase, Snapshot,
 };

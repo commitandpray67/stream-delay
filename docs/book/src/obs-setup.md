@@ -15,7 +15,9 @@ This uses obs-websocket, which is built into OBS 28 and newer.
 3. Choose what to do:
    - **Move my Twitch stream key from OBS into stream-delay:** if OBS is set up
      for Twitch, stream-delay copies that key into your OS keychain, so you don't
-     have to find it again.
+     have to find it again. If OBS streamed to a particular Twitch server (say,
+     Frankfurt) rather than Twitch's automatic choice, stream-delay streams there
+     too.
    - **Add the overlay to my current scene:** adds a browser source for the delay
      badge and the Mask slate.
 4. Click **Set up OBS automatically**. stream-delay saves a backup of OBS's stream

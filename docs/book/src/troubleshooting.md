@@ -19,6 +19,18 @@ before your real stream.
 - With an ingest key (Docker or two-PC setups), OBS must use that key. After five
   wrong keys, stream-delay ignores that computer for a minute.
 
+## The dock says "To destination: reconnecting…"
+
+stream-delay gets the stream from OBS but can't get it through to Twitch. The
+**To destination** line on the dashboard says why. If it's a timeout or a reset
+connection, Twitch's automatic server may not be reachable from your network
+while another one is: on the **Setup** tab, pick a server near you under **Twitch
+server** (or the one that works when OBS streams to Twitch directly), and save.
+If **Twitch** (over RTMPS) still doesn't connect, try **Twitch (RTMP,
+unencrypted)**. A VPN or other tool that only covers some programs has to cover
+stream-delay too: with stream-delay, it is stream-delay that connects to Twitch,
+not OBS.
+
 ## "stream-delay is already running"
 
 The desktop app found another copy of stream-delay on its ports, usually

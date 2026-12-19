@@ -19,6 +19,7 @@ use crate::auth::Scope;
 use crate::bound::{self, Saved};
 use crate::changes::{COMMAND_LINE_KEY, KeyChange};
 use crate::routes::ApiError;
+use crate::twitch;
 
 const OVERLAY_SOURCE: &str = "Stream Delay Overlay";
 
@@ -555,6 +556,18 @@ async fn configure(
             settings_json: None,
         };
 
+        // The Twitch server OBS streams to, if it names one rather than Twitch's
+        // automatic choice: the streamer may have picked it because the
+        // automatic one does not work for them, so their key goes there too.
+        let obs_twitch_server = info
+            .stream
+            .settings
+            .get("server")
+            .and_then(Value::as_str)
+            .and_then(twitch::server_url);
+        let twitch_server = obs_twitch_server
+            .clone()
+            .unwrap_or_else(|| SERVICES[0].url.into());
         // A Twitch key, for Twitch (the destination is set to it below).
         let key = match info.stream.twitch_key() {
             // It would replace the key saved for the destination in the settings
@@ -574,8 +587,13 @@ async fn configure(
             Some(key) if body.import_key => {
                 imported_key = true;
                 messages.push("Your Twitch stream key was moved into stream-delay.".to_string());
+                if let Some(server) = &obs_twitch_server {
+                    messages.push(format!(
+                        "stream-delay streams to the Twitch server OBS used, {server}."
+                    ));
+                }
                 KeyChange::Save {
-                    server: SERVICES[0].url.into(),
+                    server: twitch_server.clone(),
                     key: key.into(),
                 }
             }
@@ -600,10 +618,23 @@ async fn configure(
                 c.obs.backup = Some(backup.clone());
                 if imported_key {
                     c.destination.key_mode = KeyMode::Stored;
-                    // A Twitch key only goes to Twitch.
-                    if !same_server(SERVICES[0].url, &c.destination.url) {
-                        c.destination.service = "twitch".into();
-                        c.destination.url = SERVICES[0].url.into();
+                    match &obs_twitch_server {
+                        // Where OBS streamed to, which worked.
+                        Some(server) => {
+                            c.destination.service = if server.starts_with("rtmps://") {
+                                "twitch"
+                            } else {
+                                "twitch-rtmp"
+                            }
+                            .into();
+                            c.destination.url = server.clone();
+                        }
+                        // A Twitch key only goes to Twitch.
+                        None if !same_server(SERVICES[0].url, &c.destination.url) => {
+                            c.destination.service = "twitch".into();
+                            c.destination.url = SERVICES[0].url.into();
+                        }
+                        None => {}
                     }
                 }
             },

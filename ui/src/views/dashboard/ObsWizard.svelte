@@ -113,7 +113,8 @@
       </div>
     {/if}
   {/if}
-  {#if status?.error && !status.reachable}<p class="muted small">{status.error}</p>{/if}
+  <!-- A failed Connect says why below, as the status does: once is enough. -->
+  {#if status?.error && !status.reachable && !error}<p class="muted small">{status.error}</p>{/if}
   {#if message}<p class="ok">{message}</p>{/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </div>

@@ -1,8 +1,9 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import CopyField from "../../components/CopyField.svelte";
-  import { clearStreamKey, setStreamKey, updateConfig } from "../../lib/api";
+  import { clearStreamKey, setStreamKey, twitchServers, updateConfig } from "../../lib/api";
   import { adminConfig, live } from "../../lib/live.svelte";
+  import type { TwitchServer } from "../../lib/types";
   import ObsWizard from "./ObsWizard.svelte";
 
   const pc = $derived(adminConfig());
@@ -41,6 +42,48 @@
     service = id;
     const s = pc?.services.find((x) => x.id === id);
     if (s && s.url) url = s.url;
+  }
+
+  // Twitch's servers, to pick one when Twitch's automatic choice does not get
+  // through. stream-delay fetches the list from Twitch the first time Twitch is
+  // shown here.
+  let servers = $state<TwitchServer[] | null>(null);
+  let serversError = $state("");
+  let serversAsked = false;
+  $effect(() => {
+    if (!twitch || serversAsked) return;
+    serversAsked = true;
+    twitchServers().then(
+      (r) => (servers = r.servers),
+      (e) => (serversError = (e as Error).message),
+    );
+  });
+  // Over RTMPS, unless the unencrypted Twitch service is picked.
+  const secure = $derived(service !== "twitch-rtmp");
+  const automatic = $derived(pc?.services.find((x) => x.id === service)?.url ?? "");
+  const serverChoices = $derived(
+    (servers ?? []).flatMap((s) => {
+      const u = secure ? s.rtmps : s.rtmp;
+      return u ? [{ name: s.name, url: u }] : [];
+    }),
+  );
+  // Addresses as compared: without a default port, a slash at the end, or case.
+  const plain = (u: string) =>
+    u
+      .trim()
+      .replace(/\/+$/, "")
+      .replace(/^(rtmps:\/\/[^/]+):443(?=\/)/i, "$1")
+      .replace(/^(rtmp:\/\/[^/]+):1935(?=\/)/i, "$1")
+      .toLowerCase();
+  const serverChoice = $derived.by(() => {
+    const u = plain(url);
+    if (u === plain(automatic)) return "auto";
+    return serverChoices.find((s) => plain(s.url) === u)?.url ?? "other";
+  });
+
+  function pickServer(choice: string) {
+    if (choice === "auto") url = automatic;
+    else if (choice !== "other") url = choice;
   }
 
   async function save(e: Event) {
@@ -129,6 +172,20 @@
             {#each pc.services as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
           </select>
         </label>
+        {#if twitch}
+          <label>
+            Twitch server
+            <select value={serverChoice} onchange={(e) => pickServer((e.target as HTMLSelectElement).value)}>
+              <option value="auto">Automatic (Twitch picks one)</option>
+              {#each serverChoices as s (s.url)}<option value={s.url}>{s.name}</option>{/each}
+              {#if serverChoice === "other"}<option value="other">Other (the address below)</option>{/if}
+            </select>
+          </label>
+          <p class="muted small">
+            If the stream keeps reconnecting to Twitch, pick a server near you, or the one that works in OBS.
+            {#if serversError}{serversError}{:else if !servers}Getting Twitch's list of servers…{/if}
+          </p>
+        {/if}
         <label>
           Server URL
           <input bind:value={url} placeholder="rtmps://ingest.example.com/live" required spellcheck="false" />

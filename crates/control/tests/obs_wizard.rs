@@ -397,6 +397,60 @@ async fn a_twitch_key_from_obs_only_goes_to_twitch() {
     assert_eq!(saved["for"], "rtmps://live.twitch.tv:443/app");
 }
 
+#[tokio::test]
+async fn a_twitch_key_from_obs_goes_to_the_twitch_server_obs_used() {
+    // Twitch's automatic server may not get through where the one the streamer
+    // picked in OBS does: the key goes to that one, over RTMP or RTMPS as OBS
+    // sent it.
+    for (service_type, server, url, service) in [
+        (
+            "rtmp_common",
+            "rtmp://fra05.contribute.live-video.net/app",
+            "rtmp://fra05.contribute.live-video.net/app",
+            "twitch-rtmp",
+        ),
+        (
+            "rtmp_common",
+            "rtmps://fra05.contribute.live-video.net/app/{stream_key}",
+            "rtmps://fra05.contribute.live-video.net/app",
+            "twitch",
+        ),
+        (
+            "rtmp_custom",
+            "rtmp://sto01.contribute.live-video.net/app/",
+            "rtmp://sto01.contribute.live-video.net/app",
+            "twitch-rtmp",
+        ),
+    ] {
+        let (app, _obs, secrets, _dir) = setup_with(
+            service_type,
+            json!({"service": "Twitch", "server": server, "key": "live_987_secret"}),
+        )
+        .await;
+        let (s, r) = call(
+            &app,
+            "POST",
+            "/api/v1/obs/configure",
+            Some(json!({"import_key": true})),
+        )
+        .await;
+        assert_eq!(s, StatusCode::OK, "{server}: {r}");
+        assert_eq!(r["imported_key"], true, "{server}");
+        assert!(
+            r["message"].as_str().unwrap().contains(url),
+            "{server}: {r}"
+        );
+        let (_, cfg) = call(&app, "GET", "/api/v1/config", None).await;
+        assert_eq!(cfg["config"]["destination"]["url"], url, "{server}");
+        assert_eq!(cfg["config"]["destination"]["service"], service, "{server}");
+        assert_eq!(cfg["destination_key_set"], true, "{server}");
+        let saved: Value =
+            serde_json::from_str(&secrets.get(secret::DESTINATION_KEY).unwrap()).unwrap();
+        assert_eq!(saved["value"], "live_987_secret", "{server}");
+        assert_eq!(saved["for"], url, "{server}");
+    }
+}
+
 /// A minimal HTTP/1.1 request to a running instance.
 async fn http(app: &App, method: &str, path: &str, body: &str) -> (u16, Value) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};

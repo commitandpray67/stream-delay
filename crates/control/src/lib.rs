@@ -17,6 +17,7 @@ mod obs_routes;
 mod overlays;
 mod routes;
 mod settings;
+mod twitch;
 mod ui;
 
 use std::path::PathBuf;

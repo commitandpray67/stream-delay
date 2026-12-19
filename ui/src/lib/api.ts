@@ -1,4 +1,4 @@
-import type { Ack, DelayMode, GoLiveWhen, ObsStatus, PublicConfig, RelayState } from "./types";
+import type { Ack, DelayMode, GoLiveWhen, ObsStatus, PublicConfig, RelayState, TwitchServer } from "./types";
 
 /**
  * Where a page remembers its token. Dock and overlay links carry tokens that can do
@@ -104,6 +104,8 @@ export const updateConfig = (update: Record<string, unknown>) =>
   api<PublicConfig>("PUT", "/api/v1/config", update);
 export const setStreamKey = (key: string) => api<PublicConfig>("PUT", "/api/v1/destination/key", { key });
 export const clearStreamKey = () => api<PublicConfig>("DELETE", "/api/v1/destination/key");
+/** Twitch's ingest servers, which stream-delay fetches from Twitch. */
+export const twitchServers = () => api<{ servers: TwitchServer[] }>("GET", "/api/v1/twitch/servers");
 
 export const obsStatus = () => api<ObsStatus>("GET", "/api/v1/obs/status");
 export const obsConnect = (host: string, port: number, password: string) =>

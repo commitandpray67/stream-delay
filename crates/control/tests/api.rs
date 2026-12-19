@@ -411,12 +411,14 @@ async fn dock_and_overlay_tokens_are_limited() {
         .unwrap();
     assert_eq!(send(&app, r).await.0, StatusCode::OK);
 
-    // Neither can reach settings, keys, diagnostics or OBS.
+    // Neither can reach settings, keys, diagnostics, OBS, or have stream-delay
+    // fetch Twitch's server list.
     for token in [&control, &read] {
         for path in [
             "/api/v1/config",
             "/api/v1/diagnostics",
             "/api/v1/obs/status",
+            "/api/v1/twitch/servers",
         ] {
             assert_eq!(
                 send(&app, get(path, token)).await.0,

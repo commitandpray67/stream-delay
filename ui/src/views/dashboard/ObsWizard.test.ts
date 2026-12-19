@@ -52,3 +52,18 @@ describe("the OBS address", () => {
     expect(hostField().value).toBe("192.168.1.5");
   });
 });
+
+describe("when OBS cannot be reached", () => {
+  it("says so once, not again for the failed Connect", async () => {
+    const api = await import("../../lib/api");
+    const why = "could not reach OBS at 127.0.0.1:4455. Is OBS running with its WebSocket server enabled?";
+    vi.mocked(api.obsStatus).mockResolvedValueOnce({ reachable: false, error: why } as never);
+    vi.mocked(api.obsConnect).mockRejectedValueOnce(new Error(why));
+    live.config = config("127.0.0.1", 4455);
+    render(ObsWizard);
+    await vi.waitFor(() => expect(screen.getAllByText(why)).toHaveLength(1));
+    await fireEvent.click(screen.getByRole("button", { name: "Connect to OBS" }));
+    await vi.waitFor(() => expect(screen.getByRole("alert").textContent).toBe(why));
+    expect(screen.getAllByText(why)).toHaveLength(1);
+  });
+});
